@@ -1,13 +1,12 @@
+
 import 'package:flutter/material.dart';
 
 import '../../../shared/widgets/bottom_navbar.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/models/campus_model.dart';
-import '../../../shared/widgets/campus_card.dart';
 import '../../campus/screens/campus_detail_screen.dart';
 import '../../campus/screens/campus_screen.dart';
-import '../../campus/widgets/campus_list_item.dart';
 import '../../favorite/screens/favorite_screen.dart';
 import '../../major/screens/major_screen.dart';
 import '../../profile/screens/profile_screen.dart';
@@ -27,96 +26,58 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF1E3A8A), // biru tua
-              Color(0xFF2563EB), // biru brand
-              Color(0xFF3B82F6), // biru medium
-              Color(0xFF93C5FD), // biru muda
-            ],
-            stops: [0.0, 0.35, 0.65, 1.0],
-          ),
-        ),
-        child: Stack(
-          children: [
-            // Orbs blur buat depth effect
-            Positioned(
-              top: -80,
-              right: -60,
-              child: _GradientOrb(
-                size: 280,
-                color: const Color(0xFF60A5FA).withValues(alpha: 0.35),
-              ),
-            ),
-            Positioned(
-              bottom: 120,
-              left: -80,
-              child: _GradientOrb(
-                size: 240,
-                color: const Color(0xFF1D4ED8).withValues(alpha: 0.4),
-              ),
-            ),
-            Positioned(
-              top: MediaQuery.of(context).size.height * 0.4,
-              right: -40,
-              child: _GradientOrb(
-                size: 180,
-                color: const Color(0xFF93C5FD).withValues(alpha: 0.25),
-              ),
-            ),
-            // Konten utama
-            Positioned.fill(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120),
-                  child: IndexedStack(
-                    index: _selectedPage,
-                    children: [
-                      _HomeContent(
-                        onOpenCampus: (campus) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => CampusDetailScreen(
-                                campus: campus,
-                              ),
-                            ),
-                          );
-                        },
-                        onSearch: () => _selectPage(1),
-                      ),
-                      const CampusScreen(),
-                      const MajorScreen(),
-                      const FavoriteScreen(),
-                      const ProfileScreen(),
-                    ],
-                  ),
+      backgroundColor: AppColors.canvas,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: IndexedStack(
+                  index: _selectedPage,
+                  children: [
+                    _HomeContent(
+                      onOpenCampus: (campus) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CampusDetailScreen(campus: campus),
+                          ),
+                        );
+                      },
+                      onSearch: () => _selectPage(1),
+                      onNavigate: _selectPage,
+                    ),
+                    const CampusScreen(),
+                    const MajorScreen(),
+                    const FavoriteScreen(),
+                    const ProfileScreen(),
+                  ],
                 ),
               ),
             ),
-            // LiquidGlassNavBar — langsung masuk Stack (sudah Positioned)
-            CampusBottomNavBar(
-              currentIndex: _selectedPage,
-              onTap: _selectPage,
-            ),
-          ],
-        ),
+          ),
+          CampusBottomNavBar(
+            currentIndex: _selectedPage,
+            onTap: _selectPage,
+          ),
+        ],
       ),
     );
   }
 }
 
 class _HomeContent extends StatefulWidget {
-  const _HomeContent({required this.onOpenCampus, required this.onSearch});
+  const _HomeContent({
+    required this.onOpenCampus,
+    required this.onSearch,
+    required this.onNavigate,
+  });
 
   final ValueChanged<CampusModel> onOpenCampus;
   final VoidCallback onSearch;
+  final ValueChanged<int> onNavigate;
 
   @override
   State<_HomeContent> createState() => _HomeContentState();
@@ -127,64 +88,168 @@ class _HomeContentState extends State<_HomeContent> {
 
   @override
   Widget build(BuildContext context) {
-    final campuses = _campuses;
-    final visible = _filter == 'Semua'
-        ? campuses
-        : campuses.where((campus) => campus.type == _filter).toList();
-    final featured = campuses.take(3).toList();
+    final visibleCampuses = _filter == 'Semua'
+        ? _campuses
+        : _campuses.where((campus) => campus.type == _filter).toList();
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
+        // BLUE HEADER: LOGO, GREETING, AND SEARCH BAR
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-            child: Row(
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              MediaQuery.of(context).padding.top + 22,
+              20,
+              25,
+            ),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xFF174FCB),
+                  Color(0xFF3478F6),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(28),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'CAMPUSFINDER',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.4,
-                          color: AppColors.primary,
-                        ),
+                // BRAND HEADER
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'CAMPUSFINDER LIVE PREVIEW',
-                        style: TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: IconButton(
-                    tooltip: 'Notifikasi',
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Belum ada notifikasi baru.'),
+                      child: const Icon(
+                        Icons.school_rounded,
+                        color: Colors.white,
+                        size: 23,
                       ),
                     ),
-                    icon: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.ink,
+                    const SizedBox(width: 11),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'CampusFinder',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Temukan kampus impianmu',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Material(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(13),
+                      child: InkWell(
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Belum ada notifikasi baru.'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(13),
+                        child: const SizedBox(
+                          width: 42,
+                          height: 42,
+                          child: Icon(
+                            Icons.notifications_none_rounded,
+                            color: Colors.white,
+                            size: 21,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 27),
+
+                // GREETING
+                const Text(
+                  'Halo, calon mahasiswa! 👋',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Mau cari kampus dan jurusan apa hari ini?',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // SEARCH BAR
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: widget.onSearch,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      height: 52,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            color: Color(0xFF3478F6),
+                            size: 21,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Cari kampus, jurusan, atau lokasi',
+                              style: TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.tune_rounded,
+                            color: AppColors.muted,
+                            size: 19,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -192,276 +257,450 @@ class _HomeContentState extends State<_HomeContent> {
             ),
           ),
         ),
+
+        // QUICK MENU
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-            child: Material(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                onTap: widget.onSearch,
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.line),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x0A172B4D),
-                        blurRadius: 18,
-                        offset: Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: AppColors.mint,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: const Icon(
-                          Icons.search_rounded,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Mau kuliah di mana?',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.ink,
-                              ),
-                            ),
-                            SizedBox(height: 3),
-                            Text(
-                              'Cari nama kampus atau lokasinya',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.tune_rounded,
-                        color: AppColors.muted,
-                        size: 20,
-                      ),
-                    ],
+            padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _QuickMenuItem(
+                    icon: Icons.account_balance_rounded,
+                    label: 'Kampus',
+                    onTap: () => widget.onNavigate(1),
                   ),
                 ),
+                Expanded(
+                  child: _QuickMenuItem(
+                    icon: Icons.menu_book_rounded,
+                    label: 'Jurusan',
+                    onTap: () => widget.onNavigate(2),
+                  ),
+                ),
+                Expanded(
+                  child: _QuickMenuItem(
+                    icon: Icons.compare_arrows_rounded,
+                    label: 'Bandingkan',
+                    onTap: () => widget.onNavigate(1),
+                  ),
+                ),
+                Expanded(
+                  child: _QuickMenuItem(
+                    icon: Icons.favorite_rounded,
+                    label: 'Favorit',
+                    onTap: () => widget.onNavigate(3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // PROMOTIONAL BANNER
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 23, 20, 0),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(19),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'LANGKAH PERTAMAMU',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Temukan kampus\nyang cocok untukmu.',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            height: 1.25,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () => widget.onNavigate(1),
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                              vertical: 8,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                          ),
+                          child: const Text(
+                            'Jelajahi sekarang',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.school_rounded,
+                    color: Colors.white.withValues(alpha: 0.2),
+                    size: 88,
+                  ),
+                ],
               ),
             ),
           ),
         ),
+
+        // RECOMMENDED CAMPUS TITLE
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 13),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rekomendasi kampus',
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'Pilihan kampus untuk kamu jelajahi',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => widget.onNavigate(1),
+                  child: const Text(
+                    'Lihat semua',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // CAMPUS FILTER
         SliverToBoxAdapter(
           child: SizedBox(
-            height: 88,
+            height: 34,
             child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
               children: [
-                _CategoryChip(
+                _FilterChip(
                   label: 'Semua',
                   selected: _filter == 'Semua',
-                  icon: Icons.explore_rounded,
                   onTap: () => setState(() => _filter = 'Semua'),
                 ),
-                _CategoryChip(
+                const SizedBox(width: 8),
+                _FilterChip(
                   label: 'PTN',
                   selected: _filter == 'PTN',
-                  icon: Icons.account_balance_rounded,
                   onTap: () => setState(() => _filter = 'PTN'),
                 ),
-                _CategoryChip(
+                const SizedBox(width: 8),
+                _FilterChip(
                   label: 'PTS',
                   selected: _filter == 'PTS',
-                  icon: Icons.school_rounded,
                   onTap: () => setState(() => _filter = 'PTS'),
                 ),
               ],
             ),
           ),
         ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 13),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Kampus unggulan',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: widget.onSearch,
-                  child: const Text('Lihat semua'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 278,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: featured.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 13),
-              itemBuilder: (context, index) {
-                final campus = featured[index];
-                return CampusCard(
-                  campus: campus,
-                  cardWidth: 260,
-                  onTap: () => widget.onOpenCampus(campus),
-                );
-              },
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 8),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Jelajahi kampus',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${visible.length} kampus',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (visible.isEmpty)
+
+        if (visibleCampuses.isEmpty)
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.all(24),
               child: Text(
                 'Belum ada kampus untuk kategori ini.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12,
+                ),
               ),
             ),
           )
         else
-          SliverList(
-            delegate: SliverChildBuilderDelegate((context, index) {
-              final campus = visible[index];
-              return CampusListItem(
-                campus: campus,
-                onTap: () => widget.onOpenCampus(campus),
-              );
-            }, childCount: visible.length),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 218,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(20, 13, 20, 0),
+                scrollDirection: Axis.horizontal,
+                itemCount: visibleCampuses.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final campus = visibleCampuses[index];
+                  return _CampusHorizontalCard(
+                    campus: campus,
+                    onTap: () => widget.onOpenCampus(campus),
+                  );
+                },
+              ),
+            ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 112)),
+
+        const SliverToBoxAdapter(
+          child: SizedBox(height: 120),
+        ),
       ],
     );
   }
 }
 
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
+class _QuickMenuItem extends StatelessWidget {
+  const _QuickMenuItem({
     required this.icon,
+    required this.label,
     required this.onTap,
   });
 
-  final String label;
-  final bool selected;
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 10),
-    child: Material(
-      color: selected ? AppColors.ink : AppColors.white,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: 82,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? AppColors.ink : AppColors.line,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 19,
-                color: selected ? AppColors.white : AppColors.ink,
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(13),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Column(
+          children: [
+            Container(
+              width: 51,
+              height: 51,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? AppColors.white : AppColors.muted,
+              child: Icon(
+                icon,
+                color: AppColors.primary,
+                size: 23,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CampusHorizontalCard extends StatelessWidget {
+  const _CampusHorizontalCard({
+    required this.campus,
+    required this.onTap,
+  });
+
+  final CampusModel campus;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 205,
+      child: Material(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(15),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  SizedBox(
+                    height: 112,
+                    width: double.infinity,
+                    child: Image.asset(
+                      campus.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.account_balance_rounded,
+                            color: AppColors.primary,
+                            size: 36,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Text(
+                        campus.type,
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(11, 9, 11, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        campus.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 11,
+                          height: 1.25,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            color: AppColors.muted,
+                            size: 12,
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              campus.location,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: AppColors.primary,
+                            size: 14,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-// Widget orb blur untuk depth effect di background gradient
-class _GradientOrb extends StatelessWidget {
-  final double size;
-  final Color color;
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-  const _GradientOrb({required this.size, required this.color});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
+    return Material(
+      color: selected ? AppColors.primary : AppColors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.line,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.muted,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ),
     );
@@ -482,7 +721,8 @@ final List<CampusModel> _campuses = [
     rating: 4.8,
     totalStudents: 45000,
     website: 'ui.ac.id',
-    description: 'Universitas Indonesia adalah perguruan tinggi negeri tertua di Indonesia.',
+    description:
+        'Universitas Indonesia adalah perguruan tinggi negeri tertua di Indonesia.',
     isFavorite: true,
   ),
   CampusModel(

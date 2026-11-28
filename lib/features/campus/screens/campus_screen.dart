@@ -3,21 +3,31 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../shared/models/campus_model.dart';
-import '../widgets/campus_list_item.dart';
 import 'campus_detail_screen.dart';
 
 class CampusScreen extends StatefulWidget {
   const CampusScreen({super.key});
+
   @override
   State<CampusScreen> createState() => _CampusScreenState();
 }
 
 class _CampusScreenState extends State<CampusScreen> {
   String _selectedFilter = 'Semua';
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _goToDetail(CampusModel campus) {
     Navigator.push(
-        context, MaterialPageRoute(builder: (_) => CampusDetailScreen(campus: campus)));
+      context,
+      MaterialPageRoute(builder: (_) => CampusDetailScreen(campus: campus)),
+    );
   }
 
   @override
@@ -113,135 +123,272 @@ class _CampusScreenState extends State<CampusScreen> {
         description: 'ITS adalah perguruan tinggi teknik di Surabaya.',
         isFavorite: false);
 
+    final campuses = [campus1, campus2, campus3, campus4, campus5, campus6];
+    final filteredCampuses = campuses.where((campus) {
+      final matchesType =
+          _selectedFilter == 'Semua' || campus.type == _selectedFilter;
+      final query = _searchQuery.toLowerCase().trim();
+      final matchesSearch = query.isEmpty ||
+          campus.name.toLowerCase().contains(query) ||
+          campus.shortName.toLowerCase().contains(query) ||
+          campus.location.toLowerCase().contains(query);
+      return matchesType && matchesSearch;
+    }).toList();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
         slivers: [
-          // White top app bar — no gradient, no color
           SliverAppBar(
             pinned: true,
+            automaticallyImplyLeading: false,
             backgroundColor: AppColors.white,
-            elevation: 0.5,
-            shadowColor: AppColors.line,
             surfaceTintColor: AppColors.white,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: AppColors.ink),
-              onPressed: () => Navigator.maybePop(context),
+            elevation: 0,
+            titleSpacing: 20,
+            title: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(
+                    Icons.school_rounded,
+                    color: AppColors.primary,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Daftar Kampus',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-            title: Text(
-              'Daftar Kampus',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-                color: AppColors.ink,
-              ),
-            ),
-            centerTitle: true,
             actions: [
-              IconButton(
-                icon: const Icon(Icons.tune_rounded, color: AppColors.ink),
-                onPressed: () {},
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.tune_rounded,
+                    color: AppColors.ink,
+                    size: 20,
+                  ),
+                ),
               ),
             ],
           ),
 
-          // Search bar
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.search_rounded, color: AppColors.muted, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Cari kampus...',
-                      style: GoogleFonts.poppins(fontSize: 14, color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Filter chips row
-          SliverToBoxAdapter(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _FilterChip(
-                    label: 'Semua',
-                    isSelected: _selectedFilter == 'Semua',
-                    onTap: () => setState(() => _selectedFilter = 'Semua'),
+                  Text(
+                    'Temukan Kampus Impianmu',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  _FilterChip(
-                    label: 'PTN',
-                    isSelected: _selectedFilter == 'PTN',
-                    onTap: () => setState(() => _selectedFilter = 'PTN'),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Cari dan kenali perguruan tinggi yang sesuai dengan minatmu.',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                      height: 1.5,
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  _FilterChip(
-                    label: 'PTS',
-                    isSelected: _selectedFilter == 'PTS',
-                    onTap: () => setState(() => _selectedFilter = 'PTS'),
-                  ),
-                  const SizedBox(width: 8),
-                  _FilterChipDropdown(
-                    label: 'Semua Lokasi',
-                    isSelected: false,
-                    onTap: () {},
+                  const SizedBox(height: 18),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: AppColors.ink,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Cari nama atau lokasi kampus...',
+                        hintStyle: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: AppColors.muted,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: AppColors.muted,
+                          size: 21,
+                        ),
+                        suffixIcon: _searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  size: 18,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
 
-          // Campus list
           SliverToBoxAdapter(
-              child: CampusListItem(campus: campus1, onTap: () => _goToDetail(campus1))),
-          SliverToBoxAdapter(
-              child: CampusListItem(campus: campus2, onTap: () => _goToDetail(campus2))),
-          SliverToBoxAdapter(
-              child: CampusListItem(campus: campus3, onTap: () => _goToDetail(campus3))),
-          SliverToBoxAdapter(
-              child: CampusListItem(campus: campus4, onTap: () => _goToDetail(campus4))),
-          SliverToBoxAdapter(
-              child: CampusListItem(campus: campus5, onTap: () => _goToDetail(campus5))),
-          SliverToBoxAdapter(
-              child: CampusListItem(campus: campus6, onTap: () => _goToDetail(campus6))),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+              child: Row(
+                children: [
+                  Text(
+                    'Jelajahi Kampus',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.ink,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${filteredCampuses.length} kampus',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 40,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  _CampusFilterChip(
+                    label: 'Semua',
+                    selected: _selectedFilter == 'Semua',
+                    onTap: () => setState(() => _selectedFilter = 'Semua'),
+                  ),
+                  const SizedBox(width: 8),
+                  _CampusFilterChip(
+                    label: 'PTN',
+                    selected: _selectedFilter == 'PTN',
+                    onTap: () => setState(() => _selectedFilter = 'PTN'),
+                  ),
+                  const SizedBox(width: 8),
+                  _CampusFilterChip(
+                    label: 'PTS',
+                    selected: _selectedFilter == 'PTS',
+                    onTap: () => setState(() => _selectedFilter = 'PTS'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          if (filteredCampuses.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 54, 24, 80),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.search_off_rounded,
+                      size: 46,
+                      color: AppColors.muted.withValues(alpha: 0.65),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Kampus tidak ditemukan',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Coba kata kunci atau filter yang berbeda.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 120),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final campus = filteredCampuses[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _CampusCard(
+                        campus: campus,
+                        onTap: () => _goToDetail(campus),
+                      ),
+                    );
+                  },
+                  childCount: filteredCampuses.length,
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-// ── Filter chip (filled when selected, outlined otherwise) ───────────────────
-
-class _FilterChip extends StatelessWidget {
+class _CampusFilterChip extends StatelessWidget {
   final String label;
-  final bool isSelected;
+  final bool selected;
   final VoidCallback onTap;
 
-  const _FilterChip({
+  const _CampusFilterChip({
     required this.label,
-    required this.isSelected,
+    required this.selected,
     required this.onTap,
   });
 
@@ -249,21 +396,22 @@ class _FilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.white,
+          color: selected ? AppColors.primary : AppColors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.line,
+            color: selected ? AppColors.primary : AppColors.line,
           ),
         ),
         child: Text(
           label,
           style: GoogleFonts.poppins(
-            color: isSelected ? AppColors.white : AppColors.muted,
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? AppColors.white : AppColors.muted,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -271,50 +419,156 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-// ── Filter chip with dropdown arrow ─────────────────────────────────────────
-
-class _FilterChipDropdown extends StatelessWidget {
-  final String label;
-  final bool isSelected;
+class _CampusCard extends StatelessWidget {
+  final CampusModel campus;
   final VoidCallback onTap;
 
-  const _FilterChipDropdown({
-    required this.label,
-    required this.isSelected,
+  const _CampusCard({
+    required this.campus,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.line,
+    return Material(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.line),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                color: isSelected ? AppColors.white : AppColors.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 92,
+                  height: 92,
+                  child: Image.network(
+                    campus.imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      child: const Icon(
+                        Icons.account_balance_rounded,
+                        color: AppColors.primary,
+                        size: 32,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 16,
-              color: isSelected ? AppColors.white : AppColors.muted,
-            ),
-          ],
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.09),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            campus.type,
+                            style: GoogleFonts.poppins(
+                              color: AppColors.primary,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        const Icon(
+                          Icons.star_rounded,
+                          color: Color(0xFFFFB547),
+                          size: 15,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          campus.rating.toString(),
+                          style: GoogleFonts.poppins(
+                            color: AppColors.ink,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      campus.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        color: AppColors.ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: AppColors.muted,
+                          size: 13,
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            campus.location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              color: AppColors.muted,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: AppColors.primary,
+                          size: 13,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Akreditasi ${campus.accreditation}',
+                          style: GoogleFonts.poppins(
+                            color: AppColors.muted,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const Spacer(),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: AppColors.primary,
+                          size: 16,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

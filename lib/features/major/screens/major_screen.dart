@@ -5,229 +5,363 @@ import '../widgets/major_list_item.dart';
 
 class MajorScreen extends StatefulWidget {
   const MajorScreen({super.key});
+
   @override
   State<MajorScreen> createState() => _MajorScreenState();
 }
 
 class _MajorScreenState extends State<MajorScreen> {
-  String _selectedCategory = 'Semua';
+  final TextEditingController _searchController = TextEditingController();
 
-  @override
-  Widget build(BuildContext context) {
-    // Major data matching the design
-    final major1 = MajorModel(
+  String _selectedCategory = 'Semua';
+  String _searchQuery = '';
+
+  static const List<String> _categories = [
+    'Semua',
+    'Teknologi',
+    'Sains',
+    'Sosial',
+    'Bisnis',
+    'Kesehatan',
+  ];
+
+  late final List<MajorModel> _allMajors = [
+    MajorModel(
       id: 'm1',
       name: 'Informatika',
       faculty: 'Fakultas Ilmu Komputer',
       campus: 'Universitas Indonesia',
       campusShortName: 'UI',
-      description: 'Mempelajari ilmu komputer, algoritma, pemrograman, dan pengembangan perangkat lunak.',
+      description:
+          'Mempelajari ilmu komputer, algoritma, pemrograman, dan pengembangan perangkat lunak.',
       quota: 120,
       accreditation: 'A',
       rating: 4.9,
       category: 'Teknologi',
       iconEmoji: '💻',
-    );
-    final major2 = MajorModel(
+    ),
+    MajorModel(
       id: 'm2',
       name: 'Sistem Informasi',
       faculty: 'Fakultas Ilmu Komputer',
       campus: 'Universitas Gadjah Mada',
       campusShortName: 'UGM',
-      description: 'Mempelajari sistem informasi, basis data, dan manajemen teknologi informasi.',
+      description:
+          'Mempelajari sistem informasi, basis data, dan manajemen teknologi informasi.',
       quota: 100,
       accreditation: 'A',
       rating: 4.7,
       category: 'Teknologi',
       iconEmoji: '🖥️',
-    );
-    final major3 = MajorModel(
+    ),
+    MajorModel(
       id: 'm3',
       name: 'Teknik Elektro',
       faculty: 'Fakultas Teknik',
       campus: 'Institut Teknologi Bandung',
       campusShortName: 'ITB',
-      description: 'Mempelajari rangkaian listrik, elektronika, dan sistem tenaga elektrik.',
+      description:
+          'Mempelajari rangkaian listrik, elektronika, dan sistem tenaga elektrik.',
       quota: 90,
       accreditation: 'A',
       rating: 4.8,
       category: 'Teknologi',
       iconEmoji: '⚡',
-    );
-    final major4 = MajorModel(
+    ),
+    MajorModel(
       id: 'm4',
       name: 'Kedokteran',
       faculty: 'Fakultas Kedokteran',
       campus: 'Universitas Indonesia',
       campusShortName: 'UI',
-      description: 'Mempelajari ilmu kedokteran, kesehatan manusia, dan praktik medis klinis.',
+      description:
+          'Mempelajari ilmu kedokteran, kesehatan manusia, dan praktik medis klinis.',
       quota: 60,
       accreditation: 'A',
       rating: 4.9,
       category: 'Kesehatan',
       iconEmoji: '🏥',
-    );
-    final major5 = MajorModel(
+    ),
+    MajorModel(
       id: 'm5',
       name: 'Ilmu Komunikasi',
       faculty: 'Fakultas Ilmu Sosial',
       campus: 'Universitas Gadjah Mada',
       campusShortName: 'UGM',
-      description: 'Mempelajari komunikasi massa, hubungan masyarakat, dan media digital.',
+      description:
+          'Mempelajari komunikasi massa, hubungan masyarakat, dan media digital.',
       quota: 100,
       accreditation: 'A',
       rating: 4.6,
       category: 'Sosial',
       iconEmoji: '📢',
-    );
-    final major6 = MajorModel(
+    ),
+    MajorModel(
       id: 'm6',
       name: 'Manajemen Bisnis',
       faculty: 'Fakultas Ekonomi & Bisnis',
       campus: 'Universitas Indonesia',
       campusShortName: 'UI',
-      description: 'Mempelajari strategi bisnis, manajemen organisasi, dan kepemimpinan perusahaan.',
+      description:
+          'Mempelajari strategi bisnis, manajemen organisasi, dan kepemimpinan perusahaan.',
       quota: 150,
       accreditation: 'A',
       rating: 4.7,
       category: 'Bisnis',
       iconEmoji: '📊',
-    );
+    ),
+  ];
 
-    final allMajors = [major1, major2, major3, major4, major5, major6];
-    final filtered = _selectedCategory == 'Semua'
-        ? allMajors
-        : allMajors.where((m) => m.category == _selectedCategory).toList();
+  List<MajorModel> get _filteredMajors {
+    final query = _searchQuery.trim().toLowerCase();
+
+    return _allMajors.where((major) {
+      final matchesCategory = _selectedCategory == 'Semua' ||
+          major.category == _selectedCategory;
+
+      final matchesSearch = query.isEmpty ||
+          major.name.toLowerCase().contains(query) ||
+          major.faculty.toLowerCase().contains(query) ||
+          major.campus.toLowerCase().contains(query) ||
+          major.campusShortName.toLowerCase().contains(query);
+
+      return matchesCategory && matchesSearch;
+    }).toList();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _filteredMajors;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF6F8FC),
       body: SafeArea(
-        child: Column(
-          children: [
-            // Top app bar — white background
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded,
-                        color: Color(0xFF1E293B)),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'Daftar Jurusan',
-                      textAlign: TextAlign.center,
+        child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            Icons.school_rounded,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 11),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'CampusFinder',
+                                style: TextStyle(
+                                  color: Color(0xFF172B4D),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Temukan pilihan studimu',
+                                style: TextStyle(
+                                  color: Color(0xFF8793A7),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE9EEF5)),
+                          ),
+                          child: Icon(
+                            Icons.notifications_none_rounded,
+                            color: const Color(0xFF53627A),
+                            size: 21,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    const Text(
+                      'Jelajahi Jurusan',
                       style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1E293B),
+                        color: Color(0xFF172B4D),
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.8,
                       ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.tune_rounded,
-                        color: Color(0xFF1E293B)),
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-            ),
-
-            // Search bar
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.07),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: const [
-                    Icon(Icons.search_rounded,
-                        color: Color(0xFF94A3B8), size: 20),
-                    SizedBox(width: 10),
-                    Text(
-                      'Cari jurusan...',
+                    const SizedBox(height: 7),
+                    const Text(
+                      'Temukan jurusan yang sesuai dengan minat dan tujuanmu.',
                       style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF94A3B8),
+                        color: Color(0xFF7B8799),
+                        fontSize: 13,
+                        height: 1.5,
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFE8EDF4)),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) {
+                          setState(() => _searchQuery = value);
+                        },
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Cari jurusan, kampus, atau fakultas...',
+                          hintStyle: const TextStyle(
+                            color: Color(0xFFA0AABC),
+                            fontSize: 12,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            color: Color(0xFF8C9AAF),
+                            size: 21,
+                          ),
+                          suffixIcon: _searchQuery.isEmpty
+                              ? null
+                              : IconButton(
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 19,
+                                    color: Color(0xFF8C9AAF),
+                                  ),
+                                ),
+                          border: InputBorder.none,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 15),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 23),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Kategori Jurusan',
+                            style: TextStyle(
+                              color: Color(0xFF24344D),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${filtered.length} jurusan',
+                          style: const TextStyle(
+                            color: Color(0xFF8995A7),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 13),
+                    SizedBox(
+                      height: 38,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _categories.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final category = _categories[index];
+                          final selected = _selectedCategory == category;
+
+                          return _CategoryChip(
+                            label: category,
+                            isSelected: selected,
+                            onTap: () {
+                              setState(() => _selectedCategory = category);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 23),
+                    const Text(
+                      'Rekomendasi Jurusan',
+                      style: TextStyle(
+                        color: Color(0xFF24344D),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'Pilihan jurusan dari berbagai perguruan tinggi',
+                      style: TextStyle(
+                        color: Color(0xFF8995A7),
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
             ),
-
-            // Filter chips
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                children: [
-                  _CategoryChip(
-                    label: 'Semua',
-                    isSelected: _selectedCategory == 'Semua',
-                    onTap: () => setState(() => _selectedCategory = 'Semua'),
+            if (filtered.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _EmptyState(
+                  onReset: () {
+                    _searchController.clear();
+                    setState(() {
+                      _searchQuery = '';
+                      _selectedCategory = 'Semua';
+                    });
+                  },
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: MajorListItem(major: filtered[index]),
+                    ),
+                    childCount: filtered.length,
                   ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    label: 'Teknologi',
-                    isSelected: _selectedCategory == 'Teknologi',
-                    onTap: () =>
-                        setState(() => _selectedCategory = 'Teknologi'),
-                  ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    label: 'Sains',
-                    isSelected: _selectedCategory == 'Sains',
-                    onTap: () => setState(() => _selectedCategory = 'Sains'),
-                  ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    label: 'Sosial',
-                    isSelected: _selectedCategory == 'Sosial',
-                    onTap: () => setState(() => _selectedCategory = 'Sosial'),
-                  ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    label: 'Bisnis',
-                    isSelected: _selectedCategory == 'Bisnis',
-                    onTap: () => setState(() => _selectedCategory = 'Bisnis'),
-                  ),
-                  const SizedBox(width: 8),
-                  _CategoryChip(
-                    label: 'Kesehatan',
-                    isSelected: _selectedCategory == 'Kesehatan',
-                    onTap: () =>
-                        setState(() => _selectedCategory = 'Kesehatan'),
-                  ),
-                ],
+                ),
               ),
-            ),
-
-            const SizedBox(height: 4),
-
-            // Major list
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.only(bottom: 24),
-                itemCount: filtered.length,
-                itemBuilder: (context, index) =>
-                    MajorListItem(major: filtered[index]),
-              ),
-            ),
           ],
         ),
       ),
@@ -248,24 +382,88 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : const Color(0xFFCBD5E1),
+    return Material(
+      color: isSelected ? AppColors.primary : Colors.white,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(30),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : const Color(0xFFE4EAF2),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.white : const Color(0xFF69778D),
+              fontSize: 12,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : const Color(0xFF64748B),
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-          ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final VoidCallback onReset;
+
+  const _EmptyState({required this.onReset});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Icon(
+                Icons.search_off_rounded,
+                size: 30,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Jurusan tidak ditemukan',
+              style: TextStyle(
+                color: Color(0xFF24344D),
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 7),
+            const Text(
+              'Coba gunakan kata kunci atau kategori lainnya.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color(0xFF8995A7),
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 17),
+            TextButton(
+              onPressed: onReset,
+              child: const Text('Reset pencarian'),
+            ),
+          ],
         ),
       ),
     );
